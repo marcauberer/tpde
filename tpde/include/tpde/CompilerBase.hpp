@@ -2472,6 +2472,16 @@ bool CompilerBase<Adaptor, Derived, Config>::compile_block(
       static_cast<typename Analyzer<Adaptor>::BlockIndex>(block_idx);
 
   label_place(block_labels[block_idx]);
+
+  // Pre-initialize phi assignments to handle irreducible CFGs where all
+  // predecessors may appear later in the block layout than the phi block.
+  for (const IRValueRef phi : adaptor->block_phis(block)) {
+    const ValLocalIdx local_idx = adaptor->val_local_idx(phi);
+    if (val_assignment(local_idx) == nullptr) {
+      init_assignment(phi, local_idx);
+    }
+  }
+
   auto &&val_range = adaptor->block_insts(block);
   auto end = val_range.end();
   for (auto it = val_range.begin(); it != end; ++it) {
